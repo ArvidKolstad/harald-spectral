@@ -1,23 +1,24 @@
 """Script for parsing a chapter of legislation and create .json files
 for each chapter.
 
-Part of project "Retrieval-augmented outcome prediction for Swedish tenancy 
+Part of project "Retrieval-augmented outcome prediction for Swedish tenancy
 disputes." in course DAT450 Machine learning for natural language processing.
 
 NOTE: "text" should be a single chapter. Maybe implement for multiple chapters.
 
 TODO: Complete find_references()
-TODO: Add check for "Upphör att gälla U: XXXX-XX-XX" and "Träder i kraft I: 
+TODO: Add check for "Upphör att gälla U: XXXX-XX-XX" and "Träder i kraft I:
 XXXX-XX-XX"
 """
 
-import re
-import os
 import json
-from typing import Iterator
+import os
+import re
+from collections.abc import Iterator
 
 OUTPUT_DIR = "data/jsons/legislation"
 os.makedirs(OUTPUT_DIR, exist_ok=True)
+
 
 def extract_chapter(text: str) -> int | None:
     pattern = r"^(?P<chapter>\d+)\s*kap"
@@ -53,20 +54,19 @@ def find_referenced_sections(chapter_text: str) -> list[str]:
 def build_jsonl(text: str) -> None:
     chapter = extract_chapter(text)
     current_header = None
-    
+
     matches = find_sections(text)
-    
+
     output_path = f"{OUTPUT_DIR}/sfs-1970-994-k{chapter}.jsonl"
-    
+
     with open(output_path, "w", encoding="utf-8") as f:
-    
         for match in matches:
             section = match.group("section").replace(" ", "")
             new_header = match.group("header")
 
             if new_header is not None:
                 current_header = new_header.strip()
-            
+
             data = {
                 "id": f"sfs-1970-994-k{chapter}-p{section}",
                 "document_type": "legislation",
@@ -74,21 +74,21 @@ def build_jsonl(text: str) -> None:
                 "section": section,
                 "heading": current_header,
                 "text": match.group("text").strip(),
-                "referenced_sections": [], # TODO: Implement this
+                "referenced_sections": [],  # TODO: Implement this
             }
-            
+
             json.dump(data, f, ensure_ascii=False, separators=(", ", ": "))
             f.write("\n")
-    
+
     print(f"Parsed legislation saved at {output_path}")
-    
+
 
 def main() -> None:
     raw_text_path = "data/raw/legislation/sfs-1970-994-k12.txt"
-    
+
     with open(raw_text_path, "r", encoding="utf-8") as f:
         text = f.read()
-        
+
     build_jsonl(text)
 
 

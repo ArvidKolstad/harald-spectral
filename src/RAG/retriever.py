@@ -1,3 +1,5 @@
+import os
+import sys
 from functools import lru_cache
 from pathlib import Path
 
@@ -5,10 +7,7 @@ from langchain_chroma import Chroma
 from langchain_core.documents import Document
 from langchain_huggingface import HuggingFaceEmbeddings
 
-import os 
-import sys
-
-#PROJECT_ROOT = Path(__file__).resolve().parents[2]
+# PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DB_DIR = Path(__file__).resolve().parent / "Chroma_vector_store"
 MODEL_NAME = "KBLab/sentence-bert-swedish-cased"
 
