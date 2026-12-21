@@ -5,9 +5,11 @@ from langchain_chroma import Chroma
 from langchain_core.documents import Document
 from langchain_huggingface import HuggingFaceEmbeddings
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-DB_DIR = PROJECT_ROOT / "chroma_db"
+import os 
+import sys
 
+#PROJECT_ROOT = Path(__file__).resolve().parents[2]
+DB_DIR = Path(__file__).resolve().parent / "Chroma_vector_store"
 MODEL_NAME = "KBLab/sentence-bert-swedish-cased"
 
 

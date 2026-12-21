@@ -1,7 +1,7 @@
 import pandas as pd
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
-from src.RAG.retriever import PROJECT_ROOT, get_vector_store
+from src.RAG.retriever import get_vector_store
 
 JSON_PATH = "src/data/jsons/legislation/sfs-1970-994-k12.jsonl"
 
