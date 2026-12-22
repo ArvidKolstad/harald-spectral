@@ -1,8 +1,4 @@
-"""Script for parsing a chapter of legislation and create .json files
-for each chapter.
-
-Part of project "Retrieval-augmented outcome prediction for Swedish tenancy
-disputes." in course DAT450 Machine learning for natural language processing.
+"""Script for parsing a chapter of legislation and saving in .jsonl format.
 
 NOTE: "text" should be a single chapter. Maybe implement for multiple chapters.
 
@@ -11,19 +7,16 @@ TODO: Add check for "Upphör att gälla U: XXXX-XX-XX" and "Träder i kraft I:
 XXXX-XX-XX"
 """
 
-import json
-import os
 import re
+import json
 from collections.abc import Iterator
 
-OUTPUT_DIR = "data/jsons/legislation"
-os.makedirs(OUTPUT_DIR, exist_ok=True)
-
+from src.data.data_utils import LegislationRegExPatterns, \
+    PROCESSED_LEGISLATION_DIR, RAW_LEGISLATION_DIR
+PROCESSED_LEGISLATION_DIR.mkdir(parents=True, exist_ok=True)
 
 def extract_chapter(text: str) -> int | None:
-    pattern = r"^(?P<chapter>\d+)\s*kap"
-
-    chapter_match = re.search(pattern, text, flags=re.IGNORECASE)
+    chapter_match = LegislationRegExPatterns.CHAPTER_PATTERN.search(text)
 
     if chapter_match:
         return int(chapter_match.group("chapter"))
@@ -32,34 +25,22 @@ def extract_chapter(text: str) -> int | None:
 
 
 def find_sections(text: str) -> Iterator[re.Match]:
-    pattern = (
-        r"^"
-        r"(?:(?P<header>(?![ \t]*\.[ \t]*$)[^\r\n]+)\r?\n)?"
-        r"[ \t]*(?P<section>\d+(?:[ \t]*[a-zåäö])?)[ \t]*§[ \t]*\r?\n"
-        r"(?P<text>[\s\S]*?)"
-        r"^\.[ \t]*\r?$"
-    )
-
-    return re.finditer(
-        pattern,
-        text,
-        flags=re.MULTILINE | re.IGNORECASE,
-    )
+    return LegislationRegExPatterns.SECTION_PATTERN.finditer(text)
 
 
 def find_referenced_sections(chapter_text: str) -> list[str]:
+    # TODO: Implement this
     raise NotImplementedError()
 
 
-def build_jsonl(text: str) -> None:
+def parse_legislation_chapter_to_jsonl(text: str) -> None:
     chapter = extract_chapter(text)
     current_header = None
 
     matches = find_sections(text)
 
-    output_path = f"{OUTPUT_DIR}/sfs-1970-994-k{chapter}.jsonl"
-
-    with open(output_path, "w", encoding="utf-8") as f:
+    output_path = PROCESSED_LEGISLATION_DIR / f"sfs-1970-994-k{chapter}.jsonl"
+    with output_path.open("w", encoding="utf-8") as f:
         for match in matches:
             section = match.group("section").replace(" ", "")
             new_header = match.group("header")
@@ -80,16 +61,16 @@ def build_jsonl(text: str) -> None:
             json.dump(data, f, ensure_ascii=False, separators=(", ", ": "))
             f.write("\n")
 
-    print(f"Parsed legislation saved at {output_path}")
+    print(f"Parsed legislation saved in {output_path}")
 
 
 def main() -> None:
-    raw_text_path = "data/raw/legislation/sfs-1970-994-k12.txt"
+    raw_text_path = RAW_LEGISLATION_DIR / "sfs-1970-994-k12.txt"
 
-    with open(raw_text_path, "r", encoding="utf-8") as f:
+    with raw_text_path.open("r", encoding="utf-8") as f:
         text = f.read()
 
-    build_jsonl(text)
+    parse_legislation_chapter_to_jsonl(text)
 
 
 if __name__ == "__main__":

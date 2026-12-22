@@ -3,9 +3,6 @@ https://www.domstol.se/svea-hovratt/svea-hovratts-hyresrattsliga-avgoranden/.
 Only cases before Mars 2025. Cases after are downloaded manually from 
 https://rattspraxis.etjanst.domstol.se/sok/sokning.
 
-Part of project "Retrieval-augmented outcome prediction for Swedish tenancy 
-disputes." in course DAT450 Machine learning for natural language processing.
-
 NOTE: Code by ChatGPT.
 
 TODO: Maybe add automatic download of cases newer than Mars 2025.
@@ -13,7 +10,6 @@ TODO: Maybe add automatic download of cases newer than Mars 2025.
 
 import re
 import time
-from pathlib import Path
 from urllib.parse import urljoin
 
 import requests
@@ -24,18 +20,15 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
 
+from src.data.data_utils import HTTP_HEADERS, RAW_CASES_DIR
+RAW_CASES_DIR.mkdir(parents=True, exist_ok=True)
+
 LIST_URL = (
     "https://www.domstol.se/svea-hovratt/"
     "svea-hovratts-hyresrattsliga-avgoranden/"
 )
-HTTP_HEADERS = {
-    "User-Agent": "Student project; contact: simoe@chalmers.se"
-}
 
-OUTPUT_DIR = Path("data/raw/cases")
-OUTPUT_DIR.mkdir(exist_ok=True)
-
-def get_case_links() -> list[str]:
+def get_case_links() -> list[str | None]:
     options = webdriver.ChromeOptions()
     options.add_argument("--headless=new")
 
@@ -133,6 +126,9 @@ def get_case_links() -> list[str]:
 
 
 def download_pdf(case_url: str, session: requests.Session) -> None:
+    if not case_url:
+        raise Exception("Invalid URL.")
+    
     response = session.get(case_url, timeout=30)
     response.raise_for_status()
 
@@ -157,7 +153,7 @@ def download_pdf(case_url: str, session: requests.Session) -> None:
         case_number = pdf_url.rsplit("/", 1)[-1].removesuffix(".pdf")
 
     filename = re.sub(r"[^\w.-]+", "_", case_number) + ".pdf"
-    destination = OUTPUT_DIR / filename
+    destination = RAW_CASES_DIR / filename
 
     if destination.exists():
         print(f"Already downloaded: {destination.name}")
@@ -169,11 +165,11 @@ def download_pdf(case_url: str, session: requests.Session) -> None:
     destination.write_bytes(pdf_response.content)
     print(f"Downloaded: {destination.name}")
 
-def main() -> None:
+
+def download_cases() -> None:
+    print(f"Scraping {"".join(LIST_URL)} for cases...")
     case_links = get_case_links()
     print(f"Found {len(case_links)} case pages")
-    
-    print(case_links)
 
     session = requests.Session()
     session.headers["User-Agent"] = (
@@ -192,4 +188,4 @@ def main() -> None:
 
     
 if __name__ == "__main__":
-    main()
+    download_cases()
